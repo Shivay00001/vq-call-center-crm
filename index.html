@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VQ Call Center CRM</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◉</span>
+    <div>
+      <h1>VQ Call Center CRM</h1>
+      <p class="sub">Offline · saved in this browser (localStorage)</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-warn" id="dialerHonesty">DEMO DIALER — no real telephony. Use your own phone, log outcomes here.</span>
+    <span class="pill" id="pendingBadge" title="Pending callbacks">⏰ <b id="pendingCount">0</b></span>
+    <label class="agent-label">Agent
+      <input id="agentName" type="text" maxlength="40" placeholder="Agent name">
+    </label>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="dashboard" class="active">📊 Dashboard</button>
+  <button data-tab="contacts">👥 Contacts</button>
+  <button data-tab="dialer">☎️ Power Dialer</button>
+  <button data-tab="callbacks">⏰ Callbacks</button>
+  <button data-tab="log">📝 Call Log</button>
+  <button data-tab="dnc">🚫 DNC List</button>
+  <button data-tab="data">💾 Data</button>
+</nav>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <section id="tab-dashboard" class="tab active">
+    <div id="reminderBanner" class="banner hidden"></div>
+    <div class="cards">
+      <div class="card stat"><div class="stat-num" id="stCalls">0</div><div class="stat-lbl">Calls today</div><div class="stat-sub" id="stCallsSub"></div></div>
+      <div class="card stat"><div class="stat-num" id="stTalk">0:00</div><div class="stat-lbl">Talk time today</div><div class="stat-sub" id="stAvg"></div></div>
+      <div class="card stat"><div class="stat-num" id="stRate">0%</div><div class="stat-lbl">Connection rate</div><div class="stat-sub">answered ÷ outbound</div></div>
+      <div class="card stat"><div class="stat-num" id="stCb">0</div><div class="stat-lbl">Pending callbacks</div><div class="stat-sub" id="stCbSub"></div></div>
+      <div class="card stat"><div class="stat-num" id="stMissed">0</div><div class="stat-lbl">Missed calls today</div><div class="stat-sub">hot follow-ups</div></div>
+      <div class="card stat"><div class="stat-num" id="stContacts">0</div><div class="stat-lbl">Total contacts</div><div class="stat-sub" id="stPipeline"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Today by disposition</h3>
+        <div id="dispChart" class="barchart"></div>
+      </div>
+      <div class="card">
+        <h3>Upcoming callbacks</h3>
+        <div id="dashCallbacks" class="list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent activity</h3>
+      <div id="recentActivity" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACTS ============ -->
+  <section id="tab-contacts" class="tab">
+    <div class="toolbar">
+      <input id="contactSearch" type="search" placeholder="Search name, phone, company, tag…">
+      <select id="contactStatusFilter">
+        <option value="">All statuses</option>
+        <option>New</option><option>Attempted</option><option>Connected</option>
+        <option>Converted</option><option>DNC</option>
+      </select>
+      <input id="contactTagFilter" type="text" placeholder="Tag filter…">
+      <button id="addContactBtn" class="btn primary">＋ Add contact</button>
+      <button id="deleteSelectedBtn" class="btn danger hidden">Delete selected</button>
+    </div>
+    <div class="table-wrap">
+      <table id="contactsTable">
+        <thead><tr>
+          <th><input type="checkbox" id="selectAll"></th>
+          <th>Name</th><th>Phone</th><th>Company</th><th>Status</th>
+          <th>Tags</th><th>Last call</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="contactsBody"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="contactsCount"></p>
+  </section>
+
+  <!-- ============ POWER DIALER ============ -->
+  <section id="tab-dialer" class="tab">
+    <div id="dialerSetup" class="card">
+      <h3>Manual power-dialer queue</h3>
+      <p class="muted">Work a list top-to-bottom: open the contact, dial on your own phone, log the
+        disposition, move to the next. DNC numbers are automatically excluded.</p>
+      <div class="form-row">
+        <label>Statuses<br>
+          <select id="queueStatuses" multiple size="4">
+            <option value="New" selected>New</option>
+            <option value="Attempted" selected>Attempted</option>
+            <option value="Connected">Connected</option>
+            <option value="Converted">Converted</option>
+          </select>
+        </label>
+        <label>Tag contains<br><input id="queueTag" type="text" placeholder="e.g. hot-lead"></label>
+        <label>Skip called in last (hrs)<br><input id="queueSkipHrs" type="number" min="0" value="0" style="width:90px"></label>
+        <label>&nbsp;<br><button id="startQueueBtn" class="btn primary">▶ Start queue</button></label>
+      </div>
+      <p class="muted" id="queuePreview"></p>
+    </div>
+    <div id="dialerRun" class="hidden">
+      <div class="queue-progress card">
+        <div><b id="queuePos">0</b> of <b id="queueTotal">0</b> · <span id="queueDone">0</span> dispositioned</div>
+        <div class="queue-actions">
+          <button id="queuePrevBtn" class="btn">◀ Prev</button>
+          <button id="queueSkipBtn" class="btn">Skip ⏭</button>
+          <button id="queueEndBtn" class="btn danger">End session</button>
+        </div>
+      </div>
+      <div id="queueCard" class="card queue-card"></div>
+      <div id="queueDone2" class="card hidden">
+        <h3>Queue complete 🎉</h3>
+        <div id="queueSummary"></div>
+        <button id="queueAgainBtn" class="btn primary">Build a new queue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CALLBACKS ============ -->
+  <section id="tab-callbacks" class="tab">
+    <div class="toolbar">
+      <button id="schedCbBtn" class="btn primary">＋ Schedule callback</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>Contact</th><th>Phone</th><th>Note</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="callbacksBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ CALL LOG ============ -->
+  <section id="tab-log" class="tab">
+    <div class="toolbar">
+      <input id="logSearch" type="search" placeholder="Search contact, notes…">
+      <select id="logDispFilter"><option value="">All dispositions</option></select>
+      <select id="logDirFilter"><option value="">Out+In</option><option value="outbound">Outbound</option><option value="inbound">Inbound</option></select>
+      <input id="logDateFilter" type="date">
+      <button id="clearLogDateBtn" class="btn">Clear</button>
+      <button id="exportCallsBtn" class="btn">⬇ Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>Contact</th><th>Dir</th><th>Disposition</th><th>Dur</th><th>Agent</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="logCount"></p>
+  </section>
+
+  <!-- ============ DNC ============ -->
+  <section id="tab-dnc" class="tab">
+    <div class="toolbar">
+      <input id="dncPhone" type="tel" placeholder="Phone number…">
+      <input id="dncReason" type="text" placeholder="Reason (optional)">
+      <button id="addDncBtn" class="btn primary">＋ Add to DNC</button>
+    </div>
+    <p class="muted">Numbers here are blocked from outbound dialing queues. Adding a number also flips any matching contact to DNC status.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Number</th><th>Reason</th><th>Added</th><th></th></tr></thead>
+        <tbody id="dncBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section id="tab-data" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Export</h3>
+        <button id="expContactsBtn" class="btn">⬇ Contacts CSV</button>
+        <button id="expCallsBtn" class="btn">⬇ Call log CSV</button>
+        <p class="muted" id="storageInfo"></p>
+      </div>
+      <div class="card">
+        <h3>Import contacts (CSV)</h3>
+        <p class="muted">Columns: <code>name,phone,email,company,status,tags,notes</code>. Tags separated by <code>;</code>. Duplicates (same phone) are skipped.</p>
+        <input id="importFile" type="file" accept=".csv,text/csv">
+        <textarea id="importText" rows="5" placeholder="…or paste CSV here"></textarea>
+        <button id="previewImportBtn" class="btn">Preview</button>
+        <div id="importPreview" class="hidden">
+          <p id="importSummary"></p>
+          <button id="confirmImportBtn" class="btn primary">Confirm import</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Sample data</h3>
+        <p class="muted">Seeded contacts/calls/callbacks are marked <span class="tag">sample</span> and can be removed in one click.</p>
+        <button id="seedBtn" class="btn">Load sample data</button>
+        <button id="unseedBtn" class="btn danger">Remove sample data</button>
+      </div>
+      <div class="card danger-zone">
+        <h3>Danger zone</h3>
+        <button id="wipeBtn" class="btn danger">Wipe ALL data</button>
+        <p class="muted">Clears every contact, call, callback and DNC entry from this browser.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Screen-pop drawer -->
+<aside id="drawer" class="drawer hidden">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Contact</h3>
+    <button id="drawerClose" class="btn">✕</button>
+  </div>
+  <div id="drawerBody" class="drawer-body"></div>
+</aside>
+
+<!-- Generic modal -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<!-- Call-logging dialer modal -->
+<div id="dialerModal" class="modal hidden">
+  <div class="modal-card" id="dialerCard"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
