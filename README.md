@@ -1,5 +1,7 @@
 # VQ Call Center CRM
 
+Built by [VisionQuantech](https://visionquantech.com) — AI agents, apps & tools for small businesses.
+
 Offline, single-page call-center CRM for small teams. No backend, no accounts,
 no paid APIs — everything is stored in the browser's `localStorage`.
 
